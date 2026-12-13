@@ -64482,10 +64482,10 @@
     {
      "query": "vertex 05",
      "id": "bullpadel-vertex-05",
-     "score": 67.7,
-     "rank": 361,
+     "score": 67.8,
+     "rank": 358,
      "in_top": false,
-     "verdict": "It ranks #361 for your answers: it scores 68% and your top 3 starts at 100%.",
+     "verdict": "It ranks #358 for your answers: it scores 68% and your top 3 starts at 100%.",
      "gaps": [
       [
        "Play style",
@@ -77265,7 +77265,7 @@
      "warnings": []
     },
     {
-     "id": "bullpadel-flow-woman-2024",
+     "id": "bullpadel-pearl-2026",
      "score": 83.4,
      "reasons": [
       "Built for power: it rewards aggressive net play and smashes.",
@@ -77278,8 +77278,8 @@
      ]
     },
     {
-     "id": "bullpadel-pearl-2026",
-     "score": 83.3,
+     "id": "bullpadel-flow-woman-2024",
+     "score": 83.4,
      "reasons": [
       "Built for power: it rewards aggressive net play and smashes.",
       "Women's version: lighter and easier to swing.",
@@ -77320,12 +77320,12 @@
      96.5
     ],
     [
-     "bullpadel-flow-woman-2024",
+     "bullpadel-pearl-2026",
      83.4
     ],
     [
-     "bullpadel-pearl-2026",
-     83.3
+     "bullpadel-flow-woman-2024",
+     83.4
     ],
     [
      "bullpadel-vertex-04-2025-woman",
