@@ -801,3 +801,11 @@ async function start() {
 }
 
 start();
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {
+      /* the app works without it, just not offline */
+    });
+  });
+}
