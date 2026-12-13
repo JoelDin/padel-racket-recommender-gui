@@ -11,6 +11,7 @@ import {
   buildProfile,
   explain,
   findRackets,
+  fsum,
   profileAnswers,
   pyFixed,
   pyRound,
@@ -104,4 +105,12 @@ test("Python-style rounding of exact ties", () => {
   assert.equal(pyFixed(72.5, 0), "72");
   assert.equal(pyFixed(73.5, 0), "74");
   assert.equal(pyRound(72.05, 1), 72.0);
+});
+
+test("fsum is exactly rounded like Python's math.fsum", () => {
+  assert.equal(fsum([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]), 1.0);
+  assert.equal(fsum([1e100, 1.0, -1e100, 1e-100, 1e50, -1.0, -1e50]), 1e-100);
+  assert.equal(fsum([2.0 ** 53, -0.5, -(2.0 ** -54)]), 2.0 ** 53 - 1.0);
+  assert.equal(fsum([1, 2 ** -53, 2 ** -105]), 1 + 2 ** -52); // exact half-way correction
+  assert.equal(fsum([]), 0);
 });

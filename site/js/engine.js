@@ -74,6 +74,46 @@ export function pyFixed(x, decimals) {
   return pyRound(x, decimals).toFixed(decimals);
 }
 
+/**
+ * Exactly rounded sum of floats: a port of CPython's math.fsum (Shewchuk's
+ * algorithm with the same final rounding), which the Python engine uses so
+ * that scores don't depend on summation order or Python version.
+ */
+export function fsum(values) {
+  const partials = [];
+  for (let x of values) {
+    let i = 0;
+    for (let j = 0; j < partials.length; j++) {
+      let y = partials[j];
+      if (Math.abs(x) < Math.abs(y)) [x, y] = [y, x];
+      const hi = x + y;
+      const lo = y - (hi - x);
+      if (lo !== 0) partials[i++] = lo;
+      x = hi;
+    }
+    partials.length = i;
+    partials.push(x);
+  }
+  let n = partials.length;
+  if (n === 0) return 0;
+  let hi = partials[--n];
+  let lo = 0;
+  while (n > 0) {
+    const x = hi;
+    const y = partials[--n];
+    hi = x + y;
+    lo = y - (hi - x);
+    if (lo !== 0) break;
+  }
+  // Round half-even when the remaining partials sit exactly halfway.
+  if (n > 0 && ((lo < 0 && partials[n - 1] < 0) || (lo > 0 && partials[n - 1] > 0))) {
+    const y = lo * 2;
+    const x = hi + y;
+    if (y === x - hi) hi = x;
+  }
+  return hi;
+}
+
 // --------------------------------------------------------------------------
 // Racket helpers (mirror the Racket properties)
 // --------------------------------------------------------------------------
@@ -315,18 +355,14 @@ function activeCriteria(racket, profile) {
 /** Points (out of 100) the racket loses on each criterion that counts for this player. */
 export function scoreBreakdown(racket, profile) {
   const active = activeCriteria(racket, profile);
-  let total = 0;
-  for (const [, c] of active) total += c.weight;
+  const total = fsum(active.map(([, c]) => c.weight));
   return active.map(([key, c]) => [key, (100.0 * c.weight * (1 - c.score)) / total]);
 }
 
 export function scoreRacket(racket, profile) {
   const active = activeCriteria(racket, profile).map(([, c]) => c);
-  let total = 0;
-  let sum = 0;
-  for (const c of active) total += c.weight;
-  for (const c of active) sum += c.weight * c.score;
-  const score = (100.0 * sum) / total;
+  const total = fsum(active.map((c) => c.weight));
+  const score = (100.0 * fsum(active.map((c) => c.weight * c.score))) / total;
   const byWeight = [...active].sort((a, b) => b.weight - a.weight);
   return {
     racket,
