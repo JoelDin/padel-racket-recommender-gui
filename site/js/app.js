@@ -328,6 +328,7 @@ function shortLabel(id) {
     arm_issues: "Arm pain",
     women_models: "Women's models",
     budget: "Budget",
+    brands: "Brands",
   }[id];
 }
 
