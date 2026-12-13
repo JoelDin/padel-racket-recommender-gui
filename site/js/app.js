@@ -25,7 +25,7 @@ const state = {
   answers: {},
   topN: 3,
   refreshed: new Set(), // rackets whose prices were checked live in this session
-  priceStatus: null, // {kind: "daily"|"checking"|"live"|"partial"|"offline-live", ...}
+  priceStatus: null, // {kind: "catalog"|"checking"|"live"|"partial"|"offline-live", ...}
   renderToken: 0,
 };
 
@@ -365,7 +365,7 @@ function renderResults() {
 }
 
 function priceStatusText() {
-  const status = state.priceStatus || { kind: "daily" };
+  const status = state.priceStatus || { kind: "catalog" };
   const date = formatDate(state.data.prices_checked_at);
   switch (status.kind) {
     case "checking":
@@ -379,7 +379,7 @@ function priceStatusText() {
         ? "Could not reach the shops: showing the last downloaded prices."
         : `Could not reach the shops: showing prices from ${date}.`;
     default:
-      return `Prices checked on ${date}. They are updated every day.`;
+      return `Prices checked in the shops on ${date}. Always confirm the final price in the shop.`;
   }
 }
 
@@ -393,7 +393,7 @@ function setPriceStatus(status) {
 
 function drawResults(recs, notes) {
   const chips = summaryChips();
-  const status = state.priceStatus || { kind: "daily" };
+  const status = state.priceStatus || { kind: "catalog" };
   view.innerHTML = `
     <section class="fade-in">
       <div class="results-head">

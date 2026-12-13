@@ -1,6 +1,6 @@
 // Live prices. The static website can't read the shops' pages from the browser
 // (they don't allow cross-site requests), so on the website prices come from
-// the daily catalog update. When the app runs with its local server
+// the recommender's catalog. When the app runs with its local server
 // (`padel-recommender-gui`), that server checks prices live with the
 // recommender package, like the terminal version does.
 
