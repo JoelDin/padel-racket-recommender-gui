@@ -1053,13 +1053,13 @@ a.price-row:hover {
   .card-media img {
     max-width: 260px;
   }
-
-  .specs {
-    grid-template-columns: repeat(6, 1fr);
-  }
 }
 
 @media (min-width: 1000px) {
+  .specs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
   .card-body {
     grid-template-columns: 1fr 1fr;
     column-gap: 28px;
