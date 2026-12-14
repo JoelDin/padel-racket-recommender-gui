@@ -539,9 +539,19 @@ export function localQuestion(q) {
   };
 }
 
+// Where long Spanish words may break in the narrow specs table (soft hyphens).
+const HYPHENATED_ES = {
+  iniciación: "ini\u00adcia\u00adción",
+  intermedio: "inter\u00admedio",
+  competición: "compe\u00adti\u00adción",
+  polivalente: "poli\u00adva\u00adlente",
+};
+
 /** A spec value (shape, sweet_spot, balance, hardness, play_style, level) to show. */
 export function specValue(kind, value) {
-  return lang === "es" ? v(kind, value) : value;
+  if (lang !== "es") return value;
+  const text = v(kind, value);
+  return HYPHENATED_ES[text] ?? text;
 }
 
 /** The racket's description in the current language. */
