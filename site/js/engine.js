@@ -49,6 +49,83 @@ export const CRITERION_LABELS = {
 const ANY = "any";
 
 // --------------------------------------------------------------------------
+// Texts. The engine writes its reasons, notes and explanations through this
+// table so the interface can swap in a translation (useMessages). The English
+// texts are exactly those of the Python engine.
+// --------------------------------------------------------------------------
+
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+
+export const MESSAGES_EN = {
+  criterion: CRITERION_LABELS,
+  // reasons and warnings
+  levelFit: (level) => `Designed for ${LEVEL_TEXT[level]} like you.`,
+  levelAbove: () => "Aimed at a higher level than yours: it will be more demanding.",
+  levelBelow: () => "Aimed at a lower level: you may outgrow it soon.",
+  style: (style) =>
+    ({
+      control: "Built for control: placement, lobs and a solid defensive game.",
+      "all-round": "All-round racket: equally comfortable defending and attacking.",
+      power: "Built for power: it rewards aggressive net play and smashes.",
+    })[style],
+  sweetSpotAsked: (sweetSpot, shape) =>
+    `${capitalize(sweetSpot)} sweet spot (${shape} shape), as you asked.`,
+  sweetSpotLearner: () => "Large sweet spot that forgives off-centre hits while you learn.",
+  hardnessAsked: (hardness) => `${capitalize(hardness)} feel, matching your preference.`,
+  balanceAsked: (balance) => `${capitalize(balance)} balance, just how you like it.`,
+  armFriendly: () => "Arm-friendly: soft feel and a balance that limits vibrations to the elbow.",
+  armUnfriendly: () => "Firm or head-heavy: not ideal if you have elbow or shoulder pain.",
+  women: () => "Women's version: lighter and easier to swing.",
+  favouriteBrand: (brand) => `From ${brand}, one of your preferred brands.`,
+  popular: () => "One of the rackets the shops feature most.",
+  // notes
+  budgetRelaxed: (budget) =>
+    `Few rackets fit a ${budget} EUR budget, ` +
+    "so some slightly more expensive options are included.",
+  // where a racket loses points
+  levels: (levels) => {
+    const names = levels.map((lv) => LEVEL_TEXT[lv]);
+    return names.length === 1 ? names[0] : `${names[0]} to ${names[names.length - 1]}`;
+  },
+  gapLevelWide: (levels, level) =>
+    `made for ${MESSAGES_EN.levels(levels)}, less specialised for ${level} players`,
+  gapLevel: (levels, level) => `made for ${MESSAGES_EN.levels(levels)}; you are ${level}`,
+  gapStyle: (racketStyle, playStyle) => `${racketStyle} racket; you play ${playStyle}`,
+  gapSweetSpot: (sweetSpot, shape, asked, wanted) =>
+    `${sweetSpot} sweet spot (${shape}); ${asked ? "you asked for" : "beginners do best with"} ${wanted}`,
+  gapHardness: (hardness, asked, wanted) =>
+    `${hardness} feel; ${asked ? "you asked for" : "beginners do best with"} ${wanted}`,
+  gapBalance: (balance, asked, playStyle, wanted) =>
+    `${balance} balance; ${asked ? "you asked for" : `${playStyle} players suit`} ${wanted}`,
+  gapArm: (hardness, balance) => `${hardness} feel and ${balance} balance, with arm pain`,
+  gapWantsWomen: () => "unisex model; you asked for women's models",
+  gapWomenModel: () => "women's model; unisex models rank first unless you ask for women's ones",
+  gapBrand: (brand) => `${brand} is not one of your brands`,
+  gapPopularity: () => "not among the shop's best sellers",
+  // verdicts
+  inTop: (topN, position) => `It is in your top ${topN} (#${position}).`,
+  soldOut: () => "It is sold out in every shop we check, so it can't be recommended.",
+  womenExcluded: () => "It is a women's model and you answered no to women's models.",
+  overBudget: (price, budget) => `It costs ${price} EUR, above your budget of ${budget} EUR.`,
+  sameLine: (name) =>
+    `A racket of the same line, ${name}, already takes its place ` +
+    "(only one per line is shown).",
+  brandCap: (brand) =>
+    `It scores high enough, but there are already two ${brand} rackets ` +
+    "in your top (add the brand to your favourites to allow more).",
+  ranks: (rank, score, topN, worst) =>
+    `It ranks #${rank} for your answers: it scores ${score}% ` +
+    `and your top ${topN} starts at ${worst}%.`,
+};
+
+let M = MESSAGES_EN;
+
+/** Write reasons, notes and explanations with another table of texts (same keys). */
+export function useMessages(messages) {
+  M = messages || MESSAGES_EN;
+}
+
+// --------------------------------------------------------------------------
 // Python-compatible number formatting
 // --------------------------------------------------------------------------
 
@@ -198,8 +275,6 @@ function distanceScore(a, b, near = 0.45) {
   return d === 0 ? 1.0 : d === 1 ? near : 0.0;
 }
 
-const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-
 function levelCriterion(racket, profile) {
   const want = profile.level;
   if (racket.levels.includes(want)) {
@@ -209,7 +284,7 @@ function levelCriterion(racket, profile) {
     } else if (want === "beginner" && racket.levels.includes("pro")) {
       score = 0.9;
     }
-    const reason = score === 1.0 ? `Designed for ${LEVEL_TEXT[want]} like you.` : "";
+    const reason = score === 1.0 ? M.levelFit(want) : "";
     return criterion(WEIGHTS.level, score, reason);
   }
   const gaps = racket.levels.map((lv) => LEVEL_RANK[lv] - LEVEL_RANK[want]);
@@ -221,26 +296,15 @@ function levelCriterion(racket, profile) {
   }
   if (gap > 0) {
     const score = { 1: 0.45, 2: 0.1 }[gap] ?? 0.0;
-    return criterion(
-      WEIGHTS.level,
-      score,
-      "",
-      "Aimed at a higher level than yours: it will be more demanding.",
-    );
+    return criterion(WEIGHTS.level, score, "", M.levelAbove());
   }
   const score = { "-1": 0.55, "-2": 0.2 }[gap] ?? 0.0;
-  return criterion(WEIGHTS.level, score, "", "Aimed at a lower level: you may outgrow it soon.");
+  return criterion(WEIGHTS.level, score, "", M.levelBelow());
 }
-
-const STYLE_REASONS = {
-  control: "Built for control: placement, lobs and a solid defensive game.",
-  "all-round": "All-round racket: equally comfortable defending and attacking.",
-  power: "Built for power: it rewards aggressive net play and smashes.",
-};
 
 function styleCriterion(racket, profile) {
   const score = distanceScore(SCALE.style[racket.play_style], SCALE.style[profile.play_style]);
-  return criterion(WEIGHTS.style, score, score === 1.0 ? STYLE_REASONS[racket.play_style] : "");
+  return criterion(WEIGHTS.style, score, score === 1.0 ? M.style(racket.play_style) : "");
 }
 
 function sweetSpotCriterion(racket, profile) {
@@ -255,9 +319,9 @@ function sweetSpotCriterion(racket, profile) {
   );
   let reason = "";
   if (score === 1.0 && explicit) {
-    reason = `${capitalize(racket.sweet_spot)} sweet spot (${racket.shape} shape), as you asked.`;
+    reason = M.sweetSpotAsked(racket.sweet_spot, racket.shape);
   } else if (score === 1.0) {
-    reason = "Large sweet spot that forgives off-centre hits while you learn.";
+    reason = M.sweetSpotLearner();
   }
   const weight = explicit ? WEIGHTS.sweet_spot : WEIGHTS.sweet_spot * 0.7;
   return criterion(weight, score, reason);
@@ -270,7 +334,7 @@ function hardnessCriterion(racket, profile) {
   if (wanted === null) return null;
   const score = distanceScore(SCALE.hardness[racket.hardness], SCALE.hardness[wanted], 0.5);
   const reason =
-    score === 1.0 && explicit ? `${capitalize(racket.hardness)} feel, matching your preference.` : "";
+    score === 1.0 && explicit ? M.hardnessAsked(racket.hardness) : "";
   const weight = explicit ? WEIGHTS.hardness : WEIGHTS.hardness * 0.6;
   return criterion(weight, score, reason);
 }
@@ -280,7 +344,7 @@ function balanceCriterion(racket, profile) {
   const wanted = profile.balance || STYLE_TO_BALANCE[profile.play_style];
   const score = distanceScore(SCALE.balance[racket.balance], SCALE.balance[wanted], 0.5);
   const reason =
-    score === 1.0 && explicit ? `${capitalize(racket.balance)} balance, just how you like it.` : "";
+    score === 1.0 && explicit ? M.balanceAsked(racket.balance) : "";
   const weight = explicit ? WEIGHTS.balance : WEIGHTS.balance * 0.6;
   return criterion(weight, score, reason);
 }
@@ -290,24 +354,15 @@ function armCriterion(racket, profile) {
   let score = { soft: 1.0, medium: 0.6, hard: 0.0 }[racket.hardness];
   if (racket.balance === "high") score *= 0.6;
   if (score >= 0.6) {
-    return criterion(
-      WEIGHTS.arm,
-      score,
-      "Arm-friendly: soft feel and a balance that limits vibrations to the elbow.",
-    );
+    return criterion(WEIGHTS.arm, score, M.armFriendly());
   }
-  return criterion(
-    WEIGHTS.arm,
-    score,
-    "",
-    "Firm or head-heavy: not ideal if you have elbow or shoulder pain.",
-  );
+  return criterion(WEIGHTS.arm, score, "", M.armUnfriendly());
 }
 
 function audienceCriterion(racket, profile) {
   if (profile.women_models) {
     const score = racket.audience === "women" ? 1.0 : 0.0;
-    const reason = score === 1.0 ? "Women's version: lighter and easier to swing." : "";
+    const reason = score === 1.0 ? M.women() : "";
     return criterion(WEIGHTS.audience * 3, score, reason);
   }
   if (profile.women_models === null && racket.audience === "women") {
@@ -322,12 +377,12 @@ function brandCriterion(racket, profile) {
   return criterion(
     WEIGHTS.brand,
     hit ? 1.0 : 0.0,
-    hit ? `From ${racket.brand}, one of your preferred brands.` : "",
+    hit ? M.favouriteBrand(racket.brand) : "",
   );
 }
 
 function popularityCriterion(racket) {
-  const reason = racket.popularity >= 0.9 ? "One of the rackets the shops feature most." : "";
+  const reason = racket.popularity >= 0.9 ? M.popular() : "";
   return criterion(WEIGHTS.popularity, racket.popularity, reason);
 }
 
@@ -397,10 +452,7 @@ export function rankRackets(rackets, profile, topN = 3) {
   const enough = (pool) => new Set(pool.map((r) => r.family)).size >= topN;
   let pool = rackets.filter((r) => eligible(r, profile, profile.budget));
   if (!enough(pool) && profile.budget !== null) {
-    notes.push(
-      `Few rackets fit a ${pyFixed(profile.budget, 0)} EUR budget, ` +
-        "so some slightly more expensive options are included.",
-    );
+    notes.push(M.budgetRelaxed(pyFixed(profile.budget, 0)));
     pool = rackets.filter((r) => eligible(r, profile, profile.budget * 1.25));
     if (!enough(pool)) pool = rackets.filter((r) => eligible(r, profile, null));
   }
@@ -484,44 +536,38 @@ export function findRackets(rackets, query) {
   return hits.map(([r]) => r);
 }
 
-function levelsText(racket) {
-  const names = racket.levels.map((lv) => LEVEL_TEXT[lv]);
-  return names.length === 1 ? names[0] : `${names[0]} to ${names[names.length - 1]}`;
-}
-
 function gapDetail(key, racket, profile) {
   switch (key) {
     case "level":
-      if (racket.levels.includes(profile.level)) {
-        return `made for ${levelsText(racket)}, less specialised for ${profile.level} players`;
-      }
-      return `made for ${levelsText(racket)}; you are ${profile.level}`;
+      return racket.levels.includes(profile.level)
+        ? M.gapLevelWide(racket.levels, profile.level)
+        : M.gapLevel(racket.levels, profile.level);
     case "style":
-      return `${racket.play_style} racket; you play ${profile.play_style}`;
-    case "sweet_spot": {
-      const wanted = profile.sweet_spot || "large";
-      const how = profile.sweet_spot ? "you asked for" : "beginners do best with";
-      return `${racket.sweet_spot} sweet spot (${racket.shape}); ${how} ${wanted}`;
-    }
-    case "hardness": {
-      const wanted = profile.hardness || "soft";
-      const how = profile.hardness ? "you asked for" : "beginners do best with";
-      return `${racket.hardness} feel; ${how} ${wanted}`;
-    }
-    case "balance": {
-      const wanted = profile.balance || STYLE_TO_BALANCE[profile.play_style];
-      const how = profile.balance ? "you asked for" : `${profile.play_style} players suit`;
-      return `${racket.balance} balance; ${how} ${wanted}`;
-    }
+      return M.gapStyle(racket.play_style, profile.play_style);
+    case "sweet_spot":
+      return M.gapSweetSpot(
+        racket.sweet_spot,
+        racket.shape,
+        Boolean(profile.sweet_spot),
+        profile.sweet_spot || "large",
+      );
+    case "hardness":
+      return M.gapHardness(racket.hardness, Boolean(profile.hardness), profile.hardness || "soft");
+    case "balance":
+      return M.gapBalance(
+        racket.balance,
+        Boolean(profile.balance),
+        profile.play_style,
+        profile.balance || STYLE_TO_BALANCE[profile.play_style],
+      );
     case "arm":
-      return `${racket.hardness} feel and ${racket.balance} balance, with arm pain`;
+      return M.gapArm(racket.hardness, racket.balance);
     case "audience":
-      if (profile.women_models) return "unisex model; you asked for women's models";
-      return "women's model; unisex models rank first unless you ask for women's ones";
+      return profile.women_models ? M.gapWantsWomen() : M.gapWomenModel();
     case "brand":
-      return `${racket.brand} is not one of your brands`;
+      return M.gapBrand(racket.brand);
     default:
-      return "not among the shop's best sellers";
+      return M.gapPopularity();
   }
 }
 
@@ -571,31 +617,25 @@ export function explainRacket(rackets, profile, racket, topN = 3, others = []) {
 
   let verdict;
   if (inTop) {
-    verdict = `It is in your top ${topN} (#${pickIds.indexOf(racket.id) + 1}).`;
+    verdict = M.inTop(topN, pickIds.indexOf(racket.id) + 1);
   } else if (!inStockAnywhere(racket)) {
-    verdict = "It is sold out in every shop we check, so it can't be recommended.";
+    verdict = M.soldOut();
   } else if (rank === null && profile.women_models === false && racket.audience === "women") {
-    verdict = "It is a women's model and you answered no to women's models.";
+    verdict = M.womenExcluded();
   } else if (rank === null) {
     const price = bestPrice(racket) || 0;
-    verdict = `It costs ${price.toFixed(2)} EUR, above your budget of ${pyFixed(profile.budget, 0)} EUR.`;
+    verdict = M.overBudget(price.toFixed(2), pyFixed(profile.budget, 0));
   } else {
     const sameLine = picks.find((p) => p.family === racket.family);
     const sameBrand = picks.filter((p) => p.brand === racket.brand);
     const goodEnough = scored[rank - 1].score >= scored[Math.min(topN, scored.length) - 1].score;
     if (sameLine && goodEnough) {
-      verdict =
-        `A racket of the same line, ${sameLine.name}, already takes its place ` +
-        "(only one per line is shown).";
+      verdict = M.sameLine(sameLine.name);
     } else if (sameBrand.length >= 2 && goodEnough) {
-      verdict =
-        `It scores high enough, but there are already two ${racket.brand} rackets ` +
-        "in your top (add the brand to your favourites to allow more).";
+      verdict = M.brandCap(racket.brand);
     } else {
       const worst = Math.min(...picks.map((p) => scoreRacket(p, profile).score));
-      verdict =
-        `It ranks #${rank} for your answers: it scores ${pyFixed(rec.score, 0)}% ` +
-        `and your top ${topN} starts at ${pyFixed(worst, 0)}%.`;
+      verdict = M.ranks(rank, pyFixed(rec.score, 0), topN, pyFixed(worst, 0));
     }
   }
 
@@ -605,7 +645,7 @@ export function explainRacket(rackets, profile, racket, topN = 3, others = []) {
     .filter(([, points]) => points >= 0.5)
     .map(([key, points]) => ({
       key,
-      label: CRITERION_LABELS[key],
+      label: M.criterion[key],
       detail: gapDetail(key, racket, profile),
       points,
     }));
