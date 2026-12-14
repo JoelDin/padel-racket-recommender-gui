@@ -701,6 +701,7 @@ h3 {
 }
 
 .card {
+  scroll-margin-top: 80px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -1295,4 +1296,8 @@ a.price-row:hover {
     break-inside: avoid;
     box-shadow: none;
   }
+}
+
+.card:focus {
+  outline: none;
 }

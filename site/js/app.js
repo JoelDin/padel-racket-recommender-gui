@@ -630,6 +630,23 @@ function handleWhySubmit(form) {
   }
 }
 
+/** Add 3 more rackets below the current ones and scroll to the first new one. */
+function showMore() {
+  const shown = view.querySelectorAll(".card").length;
+  const top = window.scrollY;
+  state.topN = Math.min(state.topN + 3, 9);
+  history.replaceState(null, "", resultsHash());
+  state.renderToken++;
+  renderResults();
+  window.scrollTo({ top }); // stay where the reader was, then glide to the new rackets
+  const first = view.querySelectorAll(".card")[shown];
+  if (!first) return;
+  first.setAttribute("tabindex", "-1");
+  first.focus({ preventScroll: true });
+  const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  first.scrollIntoView({ behavior: motion, block: "start" });
+}
+
 // -------------------------------------------------------------------- events
 
 view.addEventListener("change", (event) => {
@@ -686,9 +703,7 @@ view.addEventListener("click", (event) => {
     event.preventDefault();
     go(resultsHash());
   } else if (action === "more") {
-    state.topN = Math.min(state.topN + 3, 9);
-    history.replaceState(null, "", resultsHash());
-    route();
+    showMore();
   } else if (action === "share") {
     share();
   }
