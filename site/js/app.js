@@ -846,8 +846,17 @@ async function start() {
 start();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  // When a new release takes over a page that was running the previous one,
+  // reload once so the page and its scripts are from the same release.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {
       /* the app works without it, just not offline */
     });
   });
