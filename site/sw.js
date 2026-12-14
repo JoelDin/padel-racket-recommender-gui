@@ -16,6 +16,7 @@ const APP_FILES = [
   "css/app.css",
   "js/app.js",
   "js/engine.js",
+  "js/i18n.js",
   "js/prices.js",
   "manifest.webmanifest",
   "icons/icon.svg",

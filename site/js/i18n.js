@@ -14,6 +14,7 @@ const STORAGE_KEY = "padel-recommender:lang";
 const EN = {
   locale: "en-GB",
   title: "Padel Racket Recommender",
+  brandHtml: "Padel Racket <strong>Recommender</strong>",
   metaDescription:
     "Answer a few questions and get the three padel rackets that suit your game, with photos and prices from Spanish shops.",
   skipLink: "Skip to content",
@@ -135,6 +136,7 @@ const EN = {
 const ES = {
   locale: "es-ES",
   title: "Recomendador de palas de pádel",
+  brandHtml: "Recomendador <strong>de palas</strong>",
   metaDescription:
     "Responde unas preguntas y descubre las tres palas de pádel que mejor encajan con tu juego, con fotos y precios de tiendas españolas.",
   skipLink: "Ir al contenido",

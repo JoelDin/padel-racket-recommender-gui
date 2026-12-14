@@ -14,11 +14,11 @@ import {
   sortedOffers,
   tokens,
 } from "./engine.js";
+import { describe, LANGUAGES, lang, localQuestion, setLanguage, specValue, t } from "./i18n.js";
 import { liveAvailable, recommendWithLivePrices } from "./prices.js";
 
 const DATA_URL = "data/catalog.json";
 const STORAGE_KEY = "padel-recommender:answers";
-const MEDALS = ["1st", "2nd", "3rd"];
 
 const state = {
   data: null,
@@ -40,7 +40,7 @@ const esc = (value) =>
   );
 
 const euros = (value) =>
-  `${value.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  `${value.toLocaleString(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -49,7 +49,7 @@ function formatDate(iso) {
   const [date, time] = iso.split(" ");
   const parsed = new Date(`${date}T00:00:00`);
   if (Number.isNaN(parsed.getTime())) return iso;
-  const label = parsed.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const label = parsed.toLocaleDateString(t.locale, { day: "numeric", month: "short", year: "numeric" });
   return time ? `${label}, ${time}` : label;
 }
 
@@ -58,7 +58,7 @@ function quotePlus(text) {
 }
 
 function questions() {
-  return state.data.questions;
+  return state.data.questions.map(localQuestion);
 }
 
 function questionById(id) {
@@ -162,7 +162,7 @@ function go(hash) {
   else location.hash = hash;
 }
 
-function route() {
+function route({ keepScroll = false } = {}) {
   const where = parseHash();
   state.renderToken++;
   if (where.name === "quiz") {
@@ -177,7 +177,7 @@ function route() {
   } else {
     renderHome();
   }
-  window.scrollTo({ top: 0 });
+  if (!keepScroll) window.scrollTo({ top: 0 });
 }
 
 // ---------------------------------------------------------------------- home
@@ -191,21 +191,20 @@ function renderHome() {
   view.innerHTML = `
     <section class="hero fade-in">
       <div>
-        <h1>Find the padel racket that fits your game</h1>
-        <p class="lead">Answer a few quick questions about how you play. Get your top 3 rackets,
-          why each one suits you, and the cheapest Spanish shop to buy it.</p>
+        <h1>${esc(t.heroTitle)}</h1>
+        <p class="lead">${esc(t.heroLead)}</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#quiz/1" data-action="start">Find my racket</a>
+          <a class="btn btn-primary" href="#quiz/1" data-action="start">${esc(t.start)}</a>
           ${
             hasSaved
-              ? `<a class="btn" href="${esc(resultsHash(saved))}">See my last results</a>`
-              : `<a class="btn btn-ghost" href="#results">Skip the questions</a>`
+              ? `<a class="btn" href="${esc(resultsHash(saved))}">${esc(t.lastResults)}</a>`
+              : `<a class="btn btn-ghost" href="#results">${esc(t.skipQuestions)}</a>`
           }
         </div>
         <div class="stats">
-          <div class="stat"><strong>${rackets.length}</strong><span>rackets</span></div>
-          <div class="stat"><strong>${brands}</strong><span>brands</span></div>
-          <div class="stat"><strong>3</strong><span>shops compared</span></div>
+          <div class="stat"><strong>${rackets.length}</strong><span>${esc(t.statRackets)}</span></div>
+          <div class="stat"><strong>${brands}</strong><span>${esc(t.statBrands)}</span></div>
+          <div class="stat"><strong>3</strong><span>${esc(t.statShops)}</span></div>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -218,9 +217,9 @@ function renderHome() {
       </div>
     </section>
     <ol class="steps-how">
-      <li><span class="num">1</span><span><b>Tell us how you play</b><br /><span class="muted">Level, style, feel and budget. Every question has a sensible default.</span></span></li>
-      <li><span class="num">2</span><span><b>Get your top 3</b><br /><span class="muted">Scored on ${rackets.length} rackets, with the reasons and a match percentage.</span></span></li>
-      <li><span class="num">3</span><span><b>Buy it for less</b><br /><span class="muted">Prices from each shop, cheapest first, with direct links.</span></span></li>
+      <li><span class="num">1</span><span><b>${esc(t.how1Title)}</b><br /><span class="muted">${esc(t.how1Text)}</span></span></li>
+      <li><span class="num">2</span><span><b>${esc(t.how2Title)}</b><br /><span class="muted">${esc(t.how2Text(rackets.length))}</span></span></li>
+      <li><span class="num">3</span><span><b>${esc(t.how3Title)}</b><br /><span class="muted">${esc(t.how3Text)}</span></span></li>
     </ol>`;
 }
 
@@ -235,21 +234,21 @@ function renderQuiz(step) {
   view.innerHTML = `
     <section class="wizard fade-in" aria-labelledby="question-title">
       <div class="progress">
-        <span>Question ${step} of ${total}</span>
-        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${step}" aria-label="Progress">
+        <span>${esc(t.questionOf(step, total))}</span>
+        <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${step}" aria-label="${esc(t.progress)}">
           <span style="width:${(step / total) * 100}%"></span>
         </div>
       </div>
-      <h2 class="question-title" id="question-title">${esc(q.free_text ? "Any favourite brands?" : q.prompt)}</h2>
+      <h2 class="question-title" id="question-title">${esc(q.free_text ? t.brandsQuestion : q.prompt)}</h2>
       ${q.help ? `<p class="question-help">${esc(q.help)}</p>` : ""}
-      ${q.free_text ? `<p class="question-help">Optional: pick any brands you like and they get a bonus. Leave it empty for any brand.</p>` : ""}
+      ${q.free_text ? `<p class="question-help">${esc(t.brandsHelp)}</p>` : ""}
       ${body}
       <div class="wizard-nav">
-        <a class="btn btn-ghost" href="${step === 1 ? "#" : `#quiz/${step - 1}`}">← Back</a>
+        <a class="btn btn-ghost" href="${step === 1 ? "#" : `#quiz/${step - 1}`}">${esc(t.back)}</a>
         <div class="right">
-          ${isLast ? "" : `<a class="btn btn-ghost" href="${esc(resultsHash())}" data-action="finish">See results</a>`}
+          ${isLast ? "" : `<a class="btn btn-ghost" href="${esc(resultsHash())}" data-action="finish">${esc(t.seeResults)}</a>`}
           <a class="btn btn-primary" href="${isLast ? esc(resultsHash()) : `#quiz/${step + 1}`}" data-action="${isLast ? "finish" : "next"}">
-            ${isLast ? "Show my rackets" : "Next →"}
+            ${esc(isLast ? t.showRackets : t.next)}
           </a>
         </div>
       </div>
@@ -274,7 +273,7 @@ function optionList(q) {
             <span class="option-label">${esc(o.label)}</span>
             ${o.hint ? `<span class="option-hint">${esc(o.hint)}</span>` : ""}
           </span>
-          ${o.key === q.default ? `<span class="tag-default">Default</span>` : ""}
+          ${o.key === q.default ? `<span class="tag-default">${esc(t.defaultTag)}</span>` : ""}
         </label>`,
         )
         .join("")}
@@ -284,9 +283,9 @@ function optionList(q) {
 function brandPicker(q) {
   const selected = new Set((state.answers[q.id] || "").split(",").filter(Boolean));
   return `
-    <label class="visually-hidden" for="brand-filter">Filter brands</label>
-    <input id="brand-filter" class="search-input" type="search" placeholder="Filter brands…" autocomplete="off" />
-    <div class="chips" data-question="${esc(q.id)}" role="group" aria-label="Brands">
+    <label class="visually-hidden" for="brand-filter">${esc(t.filterBrands)}</label>
+    <input id="brand-filter" class="search-input" type="search" placeholder="${esc(t.filterBrandsPlaceholder)}" autocomplete="off" />
+    <div class="chips" data-question="${esc(q.id)}" role="group" aria-label="${esc(t.brandsGroup)}">
       ${brandList()
         .map(
           ([brand, count]) => `
@@ -307,29 +306,20 @@ function summaryChips() {
       if (q.free_text) {
         if (!value) return "";
         const names = value.split(",").map(brandDisplayName).join(", ");
-        return chip(i, "Brands", names);
+        return chip(i, shortLabel("brands"), names);
       }
       if (value === "any" || (q.id === "arm_issues" && value === "no")) return "";
-      return chip(i, q.id === "play_style" ? "Style" : shortLabel(q.id), optionLabel(q.id, value));
+      return chip(i, shortLabel(q.id), optionLabel(q.id, value));
     })
     .join("");
 
   function chip(index, label, value) {
-    return `<li><a class="answer-chip" href="#quiz/${index + 1}" title="Change this answer">${esc(label)}: <b>${esc(value)}</b></a></li>`;
+    return `<li><a class="answer-chip" href="#quiz/${index + 1}" title="${esc(t.changeAnswer)}">${esc(label)}: <b>${esc(value)}</b></a></li>`;
   }
 }
 
 function shortLabel(id) {
-  return {
-    level: "Level",
-    sweet_spot: "Sweet spot",
-    hardness: "Feel",
-    balance: "Balance",
-    arm_issues: "Arm pain",
-    women_models: "Women's models",
-    budget: "Budget",
-    brands: "Brands",
-  }[id];
+  return t.answerLabels[id];
 }
 
 function currentProfile() {
@@ -370,17 +360,15 @@ function priceStatusText() {
   const date = formatDate(state.data.prices_checked_at);
   switch (status.kind) {
     case "checking":
-      return "Checking today's prices in the shops…";
+      return t.priceChecking;
     case "live":
-      return "Prices checked live in each shop just now.";
+      return t.priceLive;
     case "partial":
-      return "Some shops could not be reached: for them the last downloaded price is shown.";
+      return t.pricePartial;
     case "offline-live":
-      return status.cached
-        ? "Could not reach the shops: showing the last downloaded prices."
-        : `Could not reach the shops: showing prices from ${date}.`;
+      return status.cached ? t.priceOfflineCached : t.priceOffline(date);
     default:
-      return `Prices checked in the shops on ${date}. Always confirm the final price in the shop.`;
+      return t.priceCatalog(date);
   }
 }
 
@@ -399,12 +387,12 @@ function drawResults(recs, notes) {
     <section class="fade-in">
       <div class="results-head">
         <div>
-          <h1>Your top rackets</h1>
-          <ul class="answer-chips">${chips || `<li class="muted">Default answers — <a href="#quiz/1">answer the questions</a> for a closer match.</li>`}</ul>
+          <h1>${esc(t.yourTop)}</h1>
+          <ul class="answer-chips">${chips || `<li class="muted">${t.defaultAnswers}</li>`}</ul>
         </div>
         <div class="results-actions">
-          <a class="btn btn-small" href="#quiz/1">Edit answers</a>
-          <button class="btn btn-small" type="button" data-action="share">Share</button>
+          <a class="btn btn-small" href="#quiz/1">${esc(t.editAnswers)}</a>
+          <button class="btn btn-small" type="button" data-action="share">${esc(t.share)}</button>
         </div>
       </div>
       ${notes.length ? `<ul class="notes">${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
@@ -412,11 +400,11 @@ function drawResults(recs, notes) {
       ${
         recs.length
           ? `<div class="cards">${recs.map((rec, i) => card(rec, i)).join("")}</div>`
-          : `<p class="panel">No racket in the catalog matches those answers. <a href="#quiz/1">Try other answers</a>.</p>`
+          : `<p class="panel">${t.noMatch}</p>`
       }
       ${
         recs.length === state.topN && state.topN < 9
-          ? `<div class="more-results"><button class="btn" type="button" data-action="more">Show 3 more rackets</button></div>`
+          ? `<div class="more-results"><button class="btn" type="button" data-action="more">${esc(t.showMore)}</button></div>`
           : ""
       }
       ${whyNotSection()}
@@ -426,11 +414,11 @@ function drawResults(recs, notes) {
 function card(rec, index) {
   const r = rec.racket;
   const from = bestPrice(r);
-  const levels = r.levels.join(" / ");
+  const levels = r.levels.map((lv) => specValue("level", lv)).join(" / ");
   const media = r.image_url
     ? `<img class="racket-img" src="${esc(r.image_url)}" alt="${esc(r.name)}" loading="${index ? "lazy" : "eager"}" decoding="async" referrerpolicy="no-referrer" />`
-    : `<span class="no-photo">No photo available</span>`;
-  const medal = index < 3 ? MEDALS[index] : `#${index + 1}`;
+    : `<span class="no-photo">${esc(t.noPhoto)}</span>`;
+  const medal = t.medal(index);
   return `
     <article class="card" aria-labelledby="racket-${esc(r.id)}">
       <div class="card-top">
@@ -443,36 +431,34 @@ function card(rec, index) {
             <div>
               <span class="brand-name">${esc(r.brand)}</span>
               <h2 id="racket-${esc(r.id)}">${esc(r.model)}</h2>
-              ${from !== null ? `<p class="from-price">from <strong>${euros(from)}</strong></p>` : ""}
+              ${from !== null ? `<p class="from-price">${esc(t.from)} <strong>${euros(from)}</strong></p>` : ""}
             </div>
-            <div class="match" title="How well it matches your answers">
+            <div class="match" title="${esc(t.matchTitle)}">
               <div class="match-ring" style="--p:${rec.score}">${Math.round(rec.score)}%</div>
-              <small>match</small>
+              <small>${esc(t.match)}</small>
             </div>
           </div>
           <dl class="specs span">
-            <div><dt>Shape</dt><dd>${esc(r.shape)}</dd></div>
-            <div><dt>Sweet spot</dt><dd>${esc(r.sweet_spot)}</dd></div>
-            <div><dt>Balance</dt><dd>${esc(r.balance)}</dd></div>
-            <div><dt>Feel</dt><dd>${esc(r.hardness)}</dd></div>
-            <div><dt>Style</dt><dd>${esc(r.play_style)}</dd></div>
-            <div><dt>Level</dt><dd>${esc(levels)}</dd></div>
+            ${["shape", "sweet_spot", "balance", "hardness", "play_style"]
+              .map((k) => `<div><dt>${esc(t.specs[k])}</dt><dd>${esc(specValue(k, r[k]))}</dd></div>`)
+              .join("")}
+            <div><dt>${esc(t.specs.level)}</dt><dd>${esc(levels)}</dd></div>
           </dl>
           <div>
-            <p class="section-label">About it</p>
-            <p class="description">${esc(r.description)}${r.weight ? ` Weight: ${esc(r.weight)}.` : ""}</p>
+            <p class="section-label">${esc(t.aboutIt)}</p>
+            <p class="description">${esc(describe(r))}${r.weight ? ` ${esc(t.weight(r.weight))}` : ""}</p>
           </div>
           <div>
-            <p class="section-label">Why it suits you</p>
+            <p class="section-label">${esc(t.whyItSuits)}</p>
             ${
               rec.reasons.length
                 ? `<ul class="reasons">${rec.reasons.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`
-                : `<p class="muted">A good all-round fit for your answers.</p>`
+                : `<p class="muted">${esc(t.allRoundFit)}</p>`
             }
             ${rec.warnings.length ? `<ul class="warnings">${rec.warnings.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
           </div>
           <div class="span">
-            <p class="section-label">Where to buy it · cheapest first</p>
+            <p class="section-label">${esc(t.whereToBuy)}</p>
             ${priceList(r)}
           </div>
         </div>
@@ -488,7 +474,11 @@ function priceList(racket) {
     .map((o, i) => {
       const store = stores[o.store] || { name: o.store };
       const diff = o.price - cheapest;
-      const checked = o.live ? "checked live" : o.checked_at === today() ? "checked today" : `checked ${formatDate(o.checked_at)}`;
+      const checked = o.live
+        ? t.checkedLive
+        : o.checked_at === today()
+          ? t.checkedToday
+          : t.checkedOn(formatDate(o.checked_at));
       return `
       <li>
         <a class="price-row${i === 0 && o.in_stock ? " best" : ""}${o.in_stock ? "" : " sold-out"}" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">
@@ -496,7 +486,7 @@ function priceList(racket) {
           <span class="shop">${esc(store.name)}</span>
           <span class="amount">${euros(o.price)}</span>
           <span class="meta">
-            ${o.in_stock ? "<span>In stock</span>" : `<span class="stock-out">Sold out</span>`}
+            ${o.in_stock ? `<span>${esc(t.inStock)}</span>` : `<span class="stock-out">${esc(t.soldOut)}</span>`}
             ${o.in_stock && diff > 0.004 ? `<span class="diff">+${euros(diff)}</span>` : ""}
             <span>${esc(checked)}</span>
           </span>
@@ -512,7 +502,7 @@ function priceList(racket) {
     )
     .join("");
   return `<ul class="prices">${rows}</ul>
-    ${linkOnly ? `<div class="also-check"><span>Also check:</span>${linkOnly}</div>` : ""}`;
+    ${linkOnly ? `<div class="also-check"><span>${esc(t.alsoCheck)}</span>${linkOnly}</div>` : ""}`;
 }
 
 // ------------------------------------------------------------------- why not
@@ -520,13 +510,13 @@ function priceList(racket) {
 function whyNotSection() {
   return `
     <section class="why panel" aria-labelledby="why-title">
-      <h2 id="why-title">Expected another racket?</h2>
-      <p class="muted">Search any racket to see how it fits your answers and what you would need to answer to get it.</p>
+      <h2 id="why-title">${esc(t.whyTitle)}</h2>
+      <p class="muted">${esc(t.whyText)}</p>
       <form role="search" data-action="why" autocomplete="off">
-        <label class="visually-hidden" for="why-input">Racket name</label>
-        <input id="why-input" class="search-input" type="search" placeholder="e.g. Nox ML10, Vertex 05…"
+        <label class="visually-hidden" for="why-input">${esc(t.racketName)}</label>
+        <input id="why-input" class="search-input" type="search" placeholder="${esc(t.whyPlaceholder)}"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="why-suggestions" />
-        <button class="btn btn-primary" type="submit">Check</button>
+        <button class="btn btn-primary" type="submit">${esc(t.check)}</button>
         <ul class="suggestions" id="why-suggestions" role="listbox" hidden></ul>
       </form>
       <div id="why-result"></div>
@@ -576,7 +566,7 @@ function explainAndShow(racket, others = []) {
     .map(([key, value]) => {
       const shown =
         key === "brands" ? value.split(",").map(brandDisplayName).join(", ") : optionLabel(key, value);
-      const label = key === "play_style" ? "Play style" : shortLabel(key) || key;
+      const label = key === "play_style" ? t.playStyleLabel : shortLabel(key) || key;
       return `<div><dt>${esc(label)}</dt><dd>${esc(shown)}</dd></div>`;
     })
     .join("");
@@ -586,13 +576,13 @@ function explainAndShow(racket, others = []) {
         ${racket.image_url ? `<img src="${esc(racket.image_url)}" alt="" referrerpolicy="no-referrer" class="racket-img" />` : ""}
         <div>
           <h3>${esc(racket.name)}</h3>
-          <span class="muted">${exp.score.toFixed(1)}% match${bestPrice(racket) !== null ? ` · from ${euros(bestPrice(racket))}` : ""}</span>
+          <span class="muted">${esc(t.matchPercent(exp.score.toFixed(1)))}${bestPrice(racket) !== null ? ` · ${esc(t.fromPrice(euros(bestPrice(racket))))}` : ""}</span>
         </div>
       </div>
       <p class="verdict${exp.inTop ? " ok" : ""}">${esc(exp.verdict)}</p>
       ${
         exp.gaps.length
-          ? `<div><p class="section-label">Where it loses points for your answers</p>
+          ? `<div><p class="section-label">${esc(t.losesPoints)}</p>
         <ul class="gaps">${exp.gaps
           .map(
             (g) => `<li class="gap-row">
@@ -605,9 +595,9 @@ function explainAndShow(racket, others = []) {
       }
       ${
         changes
-          ? `<div><p class="section-label">Answers that make it a perfect match${exp.idealRank ? ` (it would be #${exp.idealRank})` : ""}</p>
+          ? `<div><p class="section-label">${esc(t.perfectMatch)}${exp.idealRank ? esc(t.wouldBe(exp.idealRank)) : ""}</p>
         <dl class="changes">${changes}</dl></div>
-        <div><a class="btn btn-primary" href="${esc(resultsHash(cleanAnswers(exp.idealAnswers)))}">Use these answers</a></div>`
+        <div><a class="btn btn-primary" href="${esc(resultsHash(cleanAnswers(exp.idealAnswers)))}">${esc(t.useAnswers)}</a></div>`
           : ""
       }
     </div>`;
@@ -626,7 +616,7 @@ function handleWhySubmit(form) {
     input.value = racket.name;
     explainAndShow(racket);
   } else {
-    view.querySelector("#why-result").innerHTML = `<p class="muted fade-in">No racket called “${esc(input.value)}” in the catalog. It may be sold out in every shop, or not sold by them. Try fewer words, e.g. just the model name.</p>`;
+    view.querySelector("#why-result").innerHTML = `<p class="muted fade-in">${esc(t.notFound(input.value))}</p>`;
   }
 }
 
@@ -764,7 +754,7 @@ document.addEventListener(
     const img = event.target;
     if (!(img instanceof HTMLImageElement) || !img.classList.contains("racket-img")) return;
     if (img.closest(".card-media")) {
-      img.replaceWith(Object.assign(document.createElement("span"), { className: "no-photo", textContent: "Photo not available" }));
+      img.replaceWith(Object.assign(document.createElement("span"), { className: "no-photo", textContent: t.photoMissing }));
     } else {
       img.remove();
     }
@@ -774,7 +764,7 @@ document.addEventListener(
 
 async function share() {
   const url = location.href;
-  const title = "My padel racket recommendations";
+  const title = t.shareTitle;
   if (navigator.share) {
     try {
       await navigator.share({ title, url });
@@ -785,9 +775,9 @@ async function share() {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast("Link copied");
+    toast(t.linkCopied);
   } catch {
-    toast("Copy the link from the address bar to share it");
+    toast(t.copyFailed);
   }
 }
 
@@ -795,9 +785,47 @@ function updateOnline() {
   document.getElementById("offline-badge").hidden = navigator.onLine;
 }
 
+// ------------------------------------------------------------------ language
+
+/** Texts that live in index.html, and the language switch. */
+function applyStaticTexts() {
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  document.querySelector('meta[name="description"]')?.setAttribute("content", t.metaDescription);
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t[el.dataset.i18n];
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    el.innerHTML = t[el.dataset.i18nHtml];
+  });
+  document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+    el.setAttribute("aria-label", t[el.dataset.i18nLabel]);
+  });
+  document.querySelectorAll("[data-lang]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
+    button.title = LANGUAGES[button.dataset.lang];
+  });
+  if (state.data) {
+    document.getElementById("footer-data").textContent = t.footerData(
+      state.data.rackets.length,
+      formatDate(state.data.prices_checked_at),
+    );
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-lang]");
+  if (!button || button.dataset.lang === lang) return;
+  setLanguage(button.dataset.lang, { save: true });
+  applyStaticTexts();
+  if (state.data) route({ keepScroll: true });
+});
+
 // ---------------------------------------------------------------------- start
 
 async function start() {
+  setLanguage();
+  applyStaticTexts();
   updateOnline();
   window.addEventListener("online", updateOnline);
   window.addEventListener("offline", updateOnline);
@@ -806,12 +834,11 @@ async function start() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     state.data = await response.json();
   } catch (error) {
-    view.innerHTML = `<section class="panel"><h2>Could not load the racket catalog</h2>
-      <p class="muted">${esc(error.message)}. Check your connection and <a href="">try again</a>.</p></section>`;
+    view.innerHTML = `<section class="panel"><h2>${esc(t.loadError)}</h2>
+      <p class="muted">${t.loadErrorHelp(esc(error.message))}</p></section>`;
     return;
   }
-  document.getElementById("footer-data").textContent =
-    `${state.data.rackets.length} rackets · prices checked on ${formatDate(state.data.prices_checked_at)}`;
+  applyStaticTexts();
   window.addEventListener("hashchange", route);
   route();
 }
