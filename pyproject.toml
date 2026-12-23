@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "padel-recommender-gui"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Web interface for the padel racket recommender: works on phones, tablets and desktops."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = [
-    "padel-recommender @ git+https://github.com/JoelDin/padel-racket-recommender",
+    "padel-recommender @ https://github.com/JoelDin/padel-racket-recommender/archive/refs/heads/main.zip",
 ]
 
 [project.optional-dependencies]
@@ -21,6 +21,10 @@ padel-recommender-gui = "padel_recommender_gui.server:main"
 
 [tool.hatch.metadata]
 allow-direct-references = true
+
+[tool.hatch.version]
+source = "code"
+path = "version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/padel_recommender_gui"]

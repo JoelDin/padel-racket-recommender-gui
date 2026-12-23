@@ -72,17 +72,33 @@ Open https://joeldin.github.io/padel-racket-recommender-gui/ on any device. To i
 ### On your computer, with live prices
 
 The included server checks every recommended racket's price and stock in the shops right
-before showing it, like the terminal version does. You need Python 3.10 or newer.
+before showing it, like the terminal version does. You need Python 3.10 or newer. With
+[pipx](https://pipx.pypa.io), the same two lines work on Windows, macOS and Linux:
 
 ```bash
-pip install "git+https://github.com/JoelDin/padel-racket-recommender-gui"
+pipx install https://github.com/JoelDin/padel-racket-recommender-gui/archive/refs/heads/main.zip
 padel-recommender-gui
 ```
+
+<details>
+<summary><b>I don't have pipx yet</b></summary>
+
+| System | Commands |
+|---|---|
+| Windows | Install [Python](https://www.python.org/downloads/), then `py -m pip install --user pipx` and `py -m pipx ensurepath`, and open a new terminal |
+| macOS | `brew install pipx` and `pipx ensurepath`, and open a new terminal |
+| Fedora | `sudo dnf install pipx` |
+| Debian, Ubuntu | `sudo apt install pipx` and `pipx ensurepath`, and open a new terminal |
+
+</details>
+
+To update the app and its racket catalog, `pipx upgrade padel-recommender-gui`. To remove it,
+`pipx uninstall padel-recommender-gui`.
 
 Or, with [uv](https://docs.astral.sh/uv/) and without installing anything permanently:
 
 ```bash
-uvx --from "git+https://github.com/JoelDin/padel-racket-recommender-gui" padel-recommender-gui
+uvx --from https://github.com/JoelDin/padel-racket-recommender-gui/archive/refs/heads/main.zip padel-recommender-gui
 ```
 
 Your browser opens at http://127.0.0.1:8765. Options:
@@ -188,7 +204,7 @@ After the recommender changes (new catalog, new rules), refresh the data and the
 results, and check that the JavaScript engine still agrees:
 
 ```bash
-pip install --force-reinstall --no-deps "padel-recommender @ git+https://github.com/JoelDin/padel-racket-recommender"
+pip install --force-reinstall --no-deps "padel-recommender @ https://github.com/JoelDin/padel-racket-recommender/archive/refs/heads/main.zip"
 python scripts/export_data.py
 python scripts/make_golden.py
 npm test
